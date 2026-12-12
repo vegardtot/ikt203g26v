@@ -1,5 +1,9 @@
 ﻿// Option 2 part of Assignments/Category-1
 
-int RunApp(int argc, char* argv[]) {
+#include <print>
+
+
+int RunApp(int argc, char *argv[]) { 
+    std::println("Hello, World!");
     return 0;
 }
