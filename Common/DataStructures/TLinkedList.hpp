@@ -16,3 +16,24 @@
 * @tparam T The type of elements stored in the linked list.
 */
 
+template<typename T>
+class TLinkedList final : public TCollection {
+  public:
+    TLinkedList(bool isOwner = true) : m_isOwner(isOwner), m_head(new TNode<T>()), m_tail(m_head) {}
+    ~TLinkedList() { Clear(); }
+
+    void Append(T *data);
+    void Prepend(T *data);
+    T* GetAtIndex(int index) const;
+    T *Search(const std::function<bool(const T *)> &predicate) const;
+    void Iterate(const std::function<void(T *)> &action) const;
+    int GetSize() const override { return m_size; }
+    bool IsEmpty() const override { return m_size == 0; }
+    void Clear() override;
+
+  private:
+    bool m_isOwner = true;
+    TNode<T> *m_head = nullptr;
+    TNode<T> *m_tail = nullptr;
+    int m_size = 0;
+};
