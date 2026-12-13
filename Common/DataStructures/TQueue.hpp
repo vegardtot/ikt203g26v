@@ -11,3 +11,21 @@
 *         You will create this as a template class typically holding methods for enqueueing, dequeueing, peeking, and checking the size of the queue.
 *         Please ask for help in Discord if you have any questions or need assistance with the implementation.
 */
+
+template<typename T>
+class TQueue final : public TCollection {
+  public:
+    T *Dequeue() { return m_list.RemoveAtIndex(0); }
+    void Enqueue(T *data) {
+        m_list.Append(data);
+    }
+    T *Peek() const { return m_list.GetAtIndex(0); }
+
+    int GetSize() const override { return m_list.GetSize(); }
+    bool IsEmpty() const override { return m_list.IsEmpty(); }
+    void Clear() override { m_list.Clear(); }
+
+  private:
+    TLinkedList<T> m_list{false}; // The linked list that will hold the queue
+                                  // elements. It does not own the data.
+};
