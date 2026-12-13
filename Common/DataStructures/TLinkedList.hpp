@@ -23,6 +23,7 @@
 template <typename T> class TLinkedList final : public TCollection {
     using IterFunc = void (*)(T *);
     using SearchFunc = bool (*)(T *, void *);
+    using CompareFunc = bool (*)(const T &, const T &) noexcept;
 
   public:
     TLinkedList(bool isOwner = true)
@@ -45,6 +46,7 @@ template <typename T> class TLinkedList final : public TCollection {
         m_tail = newNode;
         ++m_size;
     }
+
     void Prepend(T *data) {
         if (data == nullptr) {
             Debug::LogError("Attempted to prepend null data to the list");
@@ -86,6 +88,33 @@ template <typename T> class TLinkedList final : public TCollection {
         ForEach([action](TNode<T> *node) { action(node->data); });
     }
 
+    // Overload of Iterate to accept lambdas or functors with captures.
+    template <typename Action> void Iterate(Action action) const {
+        ForEach([&action](TNode<T> *node) { action(node->data); });
+    }
+
+    void MergeSort(CompareFunc compare) {
+        if (compare == nullptr) {
+            Debug::LogError("Tried to sort with a null comparator");
+            throw std::invalid_argument("Comparator cannot be null");
+        }
+
+        if (m_size < 2) {
+            return;
+        }
+
+        m_head->next = MergeSortNodes(m_head->next, compare);
+
+        // Rebuild backward links and the tail after sorting.
+        TNode<T> *previous = m_head;
+        for (TNode<T> *node = m_head->next; node != nullptr;
+             node = node->next) {
+            node->prev = previous;
+            previous = node;
+        }
+        m_tail = previous;
+    }
+
     int GetSize() const override { return m_size; }
 
     bool IsEmpty() const override { return m_size == 0; }
@@ -100,9 +129,15 @@ template <typename T> class TLinkedList final : public TCollection {
     }
 
   private:
-    // Iterates the list until callback returns false.
+    /* The internal iterators use templates to allow
+     * callbacks with captures. No need to pass context pointers
+     * as lambdas can capture variables directly.
+     */
+
+    // Iterates the whole list or until callback returns false.
     // Potentially returning early.
-    template <typename Callback> void ForEachWhile(Callback callback) const {
+    template <typename IteratorFunc>
+    void ForEachWhile(IteratorFunc callback) const {
         for (TNode<T> *current = m_head->next; current != nullptr;) {
             TNode<T> *next =
                 current->next; // Capture next before callback in case the
@@ -118,7 +153,7 @@ template <typename T> class TLinkedList final : public TCollection {
     template <typename IteratorFunc> void ForEach(IteratorFunc callback) const {
         ForEachWhile([&](TNode<T> *node) {
             callback(node);
-            return true;
+            return true; // Continue iterating until the end of the list.
         });
     }
 
@@ -159,6 +194,48 @@ template <typename T> class TLinkedList final : public TCollection {
         delete node;
         --m_size;
         return data;
+    }
+
+    TNode<T> *MergeSortNodes(TNode<T> *first, CompareFunc compare) {
+        if (first == nullptr || first->next == nullptr) {
+            return first;
+        }
+
+        // Split the chain into two roughly equal halves.
+        TNode<T> *slow = first;
+        TNode<T> *fast = first->next;
+
+        while (fast != nullptr && fast->next != nullptr) {
+            slow = slow->next;
+            fast = fast->next->next;
+        }
+
+        TNode<T> *second = slow->next;
+        slow->next = nullptr;
+
+        first = MergeSortNodes(first, compare);
+        second = MergeSortNodes(second, compare);
+        return MergeNodes(first, second, compare);
+    }
+
+    TNode<T> *MergeNodes(TNode<T> *left, TNode<T> *right, CompareFunc compare) {
+        TNode<T> *merged = nullptr;
+        TNode<T> **next = &merged;
+
+        while (left != nullptr && right != nullptr) {
+            // Choose left on equal keys to preserve their original order.
+            if (compare(*right->data, *left->data)) {
+                *next = right;
+                right = right->next;
+            } else {
+                *next = left;
+                left = left->next;
+            }
+            next = &((*next)->next);
+        }
+
+        *next = left != nullptr ? left : right;
+        return merged;
     }
 
     bool m_isOwner = true;
