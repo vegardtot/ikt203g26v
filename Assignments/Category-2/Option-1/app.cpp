@@ -2,6 +2,7 @@
 #include "DataStructures/TLinkedList.hpp"
 #include "StructureReader.h"
 #include "qsort.hpp"
+#include "binarysearch.hpp"
 #include <print>
 #include <random>
 #include <string>
@@ -66,9 +67,16 @@ int RunApp(int argc, char *argv[]) {
         guestArray[index++] = person; 
     });
 
-    // TODO: Task 4 before Task 3.
-    // ...
+    std::string name = "Woodside";
 
+    TPerson *found =
+        BinarySearch(guestArray, guests.GetSize(), name,
+                     [](const TPerson &person) -> const std::string & {
+                         return person.lastName;
+                     });
+
+    std::println("Searching for {} ({})", name, found ? "found" : "not found");
+    
     // Sort the array of guests by cabin size, and then by last name if cabin
     // sizes are equal.
     QuickSort<TPerson>(guestArray, guests.GetSize(),
@@ -80,10 +88,6 @@ int RunApp(int argc, char *argv[]) {
               }
     );
 
-    for (int i = 0; i < guests.GetSize(); ++i) {
-        std::println("{} {} (Cabin Size: {})", guestArray[i]->lastName,
-                     guestArray[i]->firstName, guestArray[i]->cabinSize);
-    }
 
     delete guestArray;
     return 0;
