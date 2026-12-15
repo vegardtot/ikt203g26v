@@ -53,6 +53,8 @@ static void SkipSong(TStack<TSong> &playHistory, TSong *&nowPlaying) {
     nowPlaying = nullptr;
 }
 
+// Intended behavior is to allow users to backtrack through the history.
+// Therefore, current song is not pushed back onto the history stack.
 static void PlayPreviousSong(TStack<TSong> &playHistory, TSong *&nowPlaying) {
     if (playHistory.IsEmpty()) {
         std::println("No previous song.");
