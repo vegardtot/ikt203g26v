@@ -1,10 +1,13 @@
 #include "app.h"
 #include "tree.hpp"
 
-#include "MiscUtils/CalculateHash.h"
+#include "DataStructures/TLinkedList.hpp"
 #include "StructureReader.h"
+#include <new>
 #include <print>
 #include <string>
+#include <random>
+#include <stdexcept>
 
 #define UNREFERENCED_PARAMETER(x) (void)(x)
 
@@ -28,8 +31,12 @@ int RunApp(int argc, char *argv[]) {
     UNREFERENCED_PARAMETER(argc);
     UNREFERENCED_PARAMETER(argv);
 
-    BinarySearchTree<TEmployee> bst(true); // Holds ownership.
-    AVLTree<TEmployee> avl(false);         // No ownership.
+    TLinkedList<TEmployee> employees(true); // List to own the data.
+    BinarySearchTree<TEmployee> bst(false);
+    AVLTree<TEmployee> avl(false);
+
+    std::mt19937 gen{std::random_device{}()};
+    std::uniform_int_distribution<unsigned int> dist;
 
     ReadNamesFromFile([&](const int aIndex, const int aTotalCount,
                           const std::string &aFirstName,
@@ -39,15 +46,21 @@ int RunApp(int argc, char *argv[]) {
         if (aIndex >= 200)
             return false; // Stop reading after 200 names.
 
-        TEmployee *employee = new TEmployee{
-            aFirstName, aLastName,
-            CalculateHash(aFirstName + aLastName + std::to_string(aIndex))};
-        bst.Insert(employee->id, employee);
-        avl.Insert(employee->id, employee);
+        const unsigned int id = dist(gen); // Random (0, max(unsigned int))
+
+        TEmployee *employee = new TEmployee{aFirstName, aLastName, id};
+        employees.Append(employee);
+
+        // For the purpose of this assignment, we assume key collisions are unlikely.
+        // Throw an unhandled exception if a collision occurs to terminate the application.
+        if (!bst.Insert(id, employee))
+            throw std::runtime_error("BST rejected employee ID: " +
+                                     std::to_string(id));
+
+        if (!avl.Insert(id, employee))
+            throw std::runtime_error("AVL rejected employee ID: " + std::to_string(id)); 
         
-        std::println("Employee: {} {}, ID: {}", employee->firstName,
-                     employee->lastName, employee->id);
-        return true;
+        return true; // Continue reading
     });
 
    std::println("BST Tree Height: {}", bst.GetTreeHeight());

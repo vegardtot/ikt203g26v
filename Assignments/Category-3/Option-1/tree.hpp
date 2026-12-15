@@ -96,10 +96,15 @@ template <typename T> class BinarySearchTree {
 
   public:
     BinarySearchTree(bool isOwner = true) : m_isOwner(isOwner) {}
+    BinarySearchTree(const BinarySearchTree &) = delete;
+    BinarySearchTree &operator=(const BinarySearchTree &) = delete;
 
     ~BinarySearchTree() { DestroyTree(m_root, m_isOwner); }
 
     bool Insert(unsigned int key, T *data) {
+        if (!data || key < *data || *data < key)
+            return false;
+
         Link link = FindLink(&m_root, key);
 
         if (*link != nullptr)
@@ -188,6 +193,8 @@ template <typename T> class AVLTree {
 
   public:
     AVLTree(bool isOwner = true) : m_isOwner(isOwner) {}
+    AVLTree(const AVLTree &) = delete;
+    AVLTree &operator=(const AVLTree &) = delete;
 
     ~AVLTree() { DestroyTree(m_root, m_isOwner); }
 
@@ -203,9 +210,6 @@ template <typename T> class AVLTree {
         auto link = FindLink(&m_root, key);
         return *link ? (*link)->data : nullptr;
     }
-
-    // TODO: Implement Delete.
-    bool Delete(unsigned int key) { /* stub */ }
 
     template <typename TraverseFunc> void Inorder(TraverseFunc FAction) const {
         TraverseInorder(m_root, FAction);
