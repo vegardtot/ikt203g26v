@@ -1,11 +1,13 @@
 
 #include "DataStructures/TLinkedList.hpp"
 #include "StructureReader.h"
-#include "qsort.hpp"
 #include "binarysearch.hpp"
+#include "qsort.hpp"
 #include <print>
 #include <random>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #define UNREFERENCED_PARAMETER(x) (void)(x)
 
@@ -22,7 +24,7 @@ struct TPerson {
 };
 
 // Sort by last name first, then by first name if last names are equal.
-bool CompareAlphabetic(const TPerson &a, const TPerson &b) noexcept {
+static bool CompareAlphabetic(const TPerson &a, const TPerson &b) noexcept {
     if (a.lastName != b.lastName) {
         return a.lastName < b.lastName;
     }
@@ -58,37 +60,48 @@ int RunApp(int argc, char *argv[]) {
     employees.MergeSort(CompareAlphabetic);
     guests.MergeSort(CompareAlphabetic);
 
+    auto printPerson = [](const TPerson *person) {
+        std::println("{}, {}", person->lastName, person->firstName);
+    };
+    std::println("Guest manifest:");
+    guests.Iterate(printPerson);
+    std::println("Employee manifest:");
+    employees.Iterate(printPerson);
 
     TPerson **guestArray = new TPerson *[guests.GetSize()];
-    
+
     int index = 0;
     // Collect all guests into the array.
-    guests.Iterate([&](TPerson *person) { 
-        guestArray[index++] = person; 
-    });
+    guests.Iterate([&](TPerson *person) { guestArray[index++] = person; });
 
-    std::string name = "Woodside";
+    const auto name =
+        std::pair{std::string_view{"Woodside"}, std::string_view{"Breya"}};
+    TPerson *found = BinarySearch(
+        guestArray, guests.GetSize(), name, [](const TPerson &person) {
+            return std::pair{std::string_view{person.lastName},
+                             std::string_view{person.firstName}};
+        });
 
-    TPerson *found =
-        BinarySearch(guestArray, guests.GetSize(), name,
-                     [](const TPerson &person) -> const std::string & {
-                         return person.lastName;
-                     });
+    std::println("Searching for {}, {} ({})", name.first, name.second,
+                 found ? "found" : "not found");
 
-    std::println("Searching for {} ({})", name, found ? "found" : "not found");
-    
     // Sort the array of guests by cabin size, and then by last name if cabin
     // sizes are equal.
     QuickSort<TPerson>(guestArray, guests.GetSize(),
-              [](const TPerson &a, const TPerson &b) noexcept {
-                  if (a.cabinSize != b.cabinSize) {
-                      return a.cabinSize < b.cabinSize;
-                  }
-                  return a.lastName < b.lastName;
-              }
-    );
+                       [](const TPerson &a, const TPerson &b) noexcept {
+                           if (a.cabinSize != b.cabinSize) {
+                               return a.cabinSize < b.cabinSize;
+                           }
+                           return a.lastName < b.lastName;
+                       });
 
+    std::println("Guests grouped by cabin size:");
+    for (int i = 0; i < guests.GetSize(); ++i) {
+        const TPerson *person = guestArray[i];
+        std::println("{}: {}, {}", person->cabinSize, person->lastName,
+                     person->firstName);
+    }
 
-    delete guestArray;
+    delete[] guestArray;
     return 0;
 }
