@@ -27,7 +27,7 @@ else()
 endif()
 
 target_link_libraries(Category-4 PRIVATE StructureReader)
-target_link_libraries(Category-4 PUBLIC DebugUtils)
+target_link_libraries(Category-4 PUBLIC DebugUtils DataStructureLib)
 
 
 add_custom_command(TARGET Category-4 POST_BUILD
