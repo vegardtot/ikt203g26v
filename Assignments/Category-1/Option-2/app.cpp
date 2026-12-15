@@ -20,35 +20,61 @@ struct TSong {
     std::string source;
 };
 
-static void UpdateUI(TSong *nowPlaying) { 
+static void UpdateUI(TSong *nowPlaying) {
     std::println("Now playing: {}", nowPlaying->title);
 }
 
-static void PlayNextSong(TQueue<TSong> &standardQueue, TQueue<TSong> &wishQueue, TStack<TSong> &playHistory, TSong *nowPlaying) {
-    nowPlaying =
-        !wishQueue.IsEmpty() ? wishQueue.Dequeue() : standardQueue.Dequeue();
-    playHistory.Push(nowPlaying);
-    UpdateUI(nowPlaying);
+static void PlayNextSong(TQueue<TSong> &standardQueue, TQueue<TSong> &wishQueue,
+                         TStack<TSong> &playHistory, TSong *&nowPlaying) {
+    if (nowPlaying) {
+        playHistory.Push(nowPlaying);
+        nowPlaying = nullptr;
+    }
+
+    if (!wishQueue.IsEmpty())
+        nowPlaying = wishQueue.Dequeue();
+    else if (!standardQueue.IsEmpty())
+        nowPlaying = standardQueue.Dequeue();
+
+    if (nowPlaying)
+        UpdateUI(nowPlaying);
+    else
+        std::println("Both playback queues are empty.");
 }
 
-static void SkipSong(TStack<TSong> &playHistory, TSong *nowPlaying) {
-    if (!playHistory.IsEmpty()) {
-        TSong *skippedSong = playHistory.Peek();
-        std::println("Skipped: {}", skippedSong->title);
+static void SkipSong(TStack<TSong> &playHistory, TSong *&nowPlaying) {
+    if (!nowPlaying) {
+        std::println("No song to skip.");
+        return;
     }
+
+    std::println("Skipped: {}", nowPlaying->title);
+    playHistory.Push(nowPlaying);
     nowPlaying = nullptr;
 }
 
-static void ReplaySong(TStack<TSong> &playHistory, TSong *nowPlaying) {
-    if (!playHistory.IsEmpty()) {
-        nowPlaying = playHistory.Peek();
-        std::println("Replaying: {}", nowPlaying->title);
-        UpdateUI(nowPlaying);
-    } else {
-        std::println("No song to replay.");
+static void PlayPreviousSong(TStack<TSong> &playHistory, TSong *&nowPlaying) {
+    if (playHistory.IsEmpty()) {
+        std::println("No previous song.");
+        return;
     }
+
+    // Previous navigation replaces the current track without adding it back.
+    nowPlaying = playHistory.Pop();
+    UpdateUI(nowPlaying);
 }
 
+static void ViewHistory(const TStack<TSong> &playHistory) {
+    if (playHistory.IsEmpty()) {
+        std::println("History is empty.");
+        return;
+    }
+
+    std::println("Playback history (most recent first):");
+    playHistory.Iterate([](const TSong *song) {
+        std::println("{} - {}", song->artist, song->title);
+    });
+}
 
 int RunApp(int argc, char *argv[]) {
     UNREFERENCED_PARAMETER(argc);
@@ -68,28 +94,49 @@ int RunApp(int argc, char *argv[]) {
             songs.Append(new TSong{aArtist, aTitle, aYear, aGenre, aSource});
             return true; // Continue reading
         });
-    
+
     TQueue<TSong> standardQueue{};
     TQueue<TSong> wishQueue{};
     TStack<TSong> playHistory{};
 
+    Debug::LogInfo("Total songs read: {}", songs.GetSize());
+
+    // This section doesn't aim to optimize search
+    // Subsequent calls to GetAtIndex() are O(n), traversing the list linearly
+    // each time. But the focus is demonstrating queue and stack usage.
+
     standardQueue.Enqueue(songs.GetAtIndex(0));
+    Debug::LogInfo("Enqueued song: {} - {}", songs.GetAtIndex(0)->artist,
+                   songs.GetAtIndex(0)->title);
+
     standardQueue.Enqueue(songs.GetAtIndex(1));
+    Debug::LogInfo("Enqueued song: {} - {}", songs.GetAtIndex(1)->artist,
+                   songs.GetAtIndex(1)->title);
+
     standardQueue.Enqueue(songs.GetAtIndex(2));
+    Debug::LogInfo("Enqueued song: {} - {}", songs.GetAtIndex(2)->artist,
+                   songs.GetAtIndex(2)->title);
+
     standardQueue.Enqueue(songs.GetAtIndex(3));
+    Debug::LogInfo("Enqueued song: {} - {}", songs.GetAtIndex(3)->artist,
+                   songs.GetAtIndex(3)->title);
 
     TSong *nowPlaying = nullptr;
 
     PlayNextSong(standardQueue, wishQueue, playHistory, nowPlaying);
 
     wishQueue.Enqueue(songs.GetAtIndex(30));
+    Debug::LogInfo("Enqueued song (Wish Queue): {} - {}",
+                   songs.GetAtIndex(30)->artist, songs.GetAtIndex(30)->title);
+
     PlayNextSong(standardQueue, wishQueue, playHistory, nowPlaying);
     PlayNextSong(standardQueue, wishQueue, playHistory, nowPlaying);
     PlayNextSong(standardQueue, wishQueue, playHistory, nowPlaying);
     SkipSong(playHistory, nowPlaying);
     PlayNextSong(standardQueue, wishQueue, playHistory, nowPlaying);
 
-    ReplaySong(playHistory, nowPlaying);
+    ViewHistory(playHistory);
+    PlayPreviousSong(playHistory, nowPlaying);
 
     return 0;
 }

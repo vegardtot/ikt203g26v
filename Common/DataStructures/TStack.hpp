@@ -23,6 +23,11 @@ template <typename T> class TStack final : public TCollection {
 
     T *Peek() const { return m_list.GetAtIndex(0); }
 
+    // Iterate top to bottom (LIFO)
+    template <typename Action> void Iterate(Action action) const {
+        m_list.Iterate(action);
+    }
+
     int GetSize() const override { return m_list.GetSize(); }
 
     bool IsEmpty() const override { return m_list.IsEmpty(); }
