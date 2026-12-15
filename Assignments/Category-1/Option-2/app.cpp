@@ -20,6 +20,11 @@ struct TSong {
     std::string source;
 };
 
+static void printSongDetails(const TSong *song) {
+    std::println("{} - {} ({}), Genre: {}, Source: {}", song->artist,
+                 song->title, song->year, song->genre, song->source);
+}
+
 static void UpdateUI(TSong *nowPlaying) {
     std::println("Now playing: {}", nowPlaying->title);
 }
@@ -102,6 +107,12 @@ int RunApp(int argc, char *argv[]) {
     TStack<TSong> playHistory{};
 
     Debug::LogInfo("Total songs read: {}", songs.GetSize());
+
+    std::println("Library forward:");
+    songs.Iterate(printSongDetails);
+
+    std::println("Library backward:");
+    songs.IterateBackward(printSongDetails);
 
     // This section doesn't aim to optimize search
     // Subsequent calls to GetAtIndex() are O(n), traversing the list linearly

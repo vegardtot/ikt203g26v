@@ -93,6 +93,11 @@ template <typename T> class TLinkedList final : public TCollection {
         ForEach([&action](TNode<T> *node) { action(node->data); });
     }
 
+    template <typename Action> void IterateBackward(Action action) const {
+        for (TNode<T> *node = m_tail; node != m_head; node = node->prev)
+            action(node->data);
+    }
+
     void MergeSort(CompareFunc compare) {
         if (compare == nullptr) {
             Debug::LogError("Tried to sort with a null comparator");
