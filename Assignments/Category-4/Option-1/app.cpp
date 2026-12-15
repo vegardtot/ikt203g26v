@@ -11,6 +11,7 @@
 
 #define UNREFERENCED_PARAMETER(x) (void)(x)
 
+// Represents a graph node's name.
 struct TArenaNode {
 	std::string name;
 };
@@ -23,12 +24,16 @@ int RunApp(int argc, char *argv[]) {
 	logger.SetLevel(Debug::ELevel::Information);
 
 	TGraph<TArenaNode> graph(true);
+	bool invalidEdge = false;
+	int expectedNodes = -1;
+	int expectedEdges = -1;
+	int edgesRead = 0;
 
 	ReadGraphFromFile(
 		GraphEsportArenasFilePath,
 		[&](const int aIndex, const int aTotalCount, const std::string &aNode) {
 			UNREFERENCED_PARAMETER(aIndex);
-			UNREFERENCED_PARAMETER(aTotalCount);
+			expectedNodes = aTotalCount;
 
 			graph.AddVertex(new TArenaNode{aNode});
 			return true;
@@ -36,7 +41,7 @@ int RunApp(int argc, char *argv[]) {
 		[&](const int aIndex, const int aTotalCount, const std::string &aFromNode,
 			const std::string &aToNode, float aWeight) {
 			UNREFERENCED_PARAMETER(aIndex);
-			UNREFERENCED_PARAMETER(aTotalCount);
+			expectedEdges = aTotalCount;
 
 			auto *source = graph.FindVertex([&](const TArenaNode &node) {
 				return node.name == aFromNode;
@@ -45,15 +50,23 @@ int RunApp(int argc, char *argv[]) {
 				[&](const TArenaNode &node) { return node.name == aToNode; });
 
 			if (source == nullptr || destination == nullptr) {
-				Debug::LogWarning(
-					"Skipping edge '{} -> {}' because one or both nodes were not found",
+				Debug::LogError(
+					"Invalid edge '{} -> {}': one or both nodes were not found",
 					aFromNode, aToNode);
-				return true;
+				invalidEdge = true;
+				return false;
 			}
 
 			graph.AddUndirectedEdge(source, destination, aWeight);
+			++edgesRead;
 			return true;
 		});
+
+	if (invalidEdge || expectedNodes <= 0 || graph.GetSize() != expectedNodes ||
+		expectedEdges < 0 || edgesRead != expectedEdges) {
+		Debug::LogError("Category 4 Option 1: Graph loading failed or record counts do not match");
+		return 1;
+	}
 
 	auto *startVertex = graph.GetFirstVertex();
 	if (startVertex == nullptr) {
@@ -63,6 +76,13 @@ int RunApp(int argc, char *argv[]) {
 
 	TLinkedList<TMstEdge<TArenaNode>> mstEdges(true);
 	TPrimResult<TArenaNode> result = RunPrimMst(graph, startVertex, mstEdges);
+
+	if (!result.isConnected) {
+		Debug::LogError(
+			"Graph is disconnected: the start component contains {}/{} vertices; no complete MST exists",
+			result.visitedVertexCount, graph.GetSize());
+		return 1;
+	}
 
 	std::println("MST edges:");
 	mstEdges.Iterate([](TMstEdge<TArenaNode> *edge) {
@@ -76,12 +96,6 @@ int RunApp(int argc, char *argv[]) {
 	});
 
 	std::println("Total MST cost: {:.2f}", result.totalCost);
-
-	if (!result.isConnected) {
-		Debug::LogWarning(
-			"Graph appears disconnected. Built a partial spanning forest (visited {}/{} vertices)",
-			result.visitedVertexCount, graph.GetSize());
-	}
 
 	return 0;
 }
