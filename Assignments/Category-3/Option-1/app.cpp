@@ -5,9 +5,9 @@
 #include "StructureReader.h"
 #include <new>
 #include <print>
-#include <string>
 #include <random>
 #include <stdexcept>
+#include <string>
 
 #define UNREFERENCED_PARAMETER(x) (void)(x)
 
@@ -51,20 +51,37 @@ int RunApp(int argc, char *argv[]) {
         TEmployee *employee = new TEmployee{aFirstName, aLastName, id};
         employees.Append(employee);
 
-        // For the purpose of this assignment, we assume key collisions are unlikely.
-        // Throw an unhandled exception if a collision occurs to terminate the application.
+        // For the purpose of this assignment, we assume key collisions are
+        // unlikely. Throw an unhandled exception if a collision occurs to
+        // terminate the application.
         if (!bst.Insert(id, employee))
             throw std::runtime_error("BST rejected employee ID: " +
                                      std::to_string(id));
 
         if (!avl.Insert(id, employee))
-            throw std::runtime_error("AVL rejected employee ID: " + std::to_string(id)); 
-        
+            throw std::runtime_error("AVL rejected employee ID: " +
+                                     std::to_string(id));
+
         return true; // Continue reading
     });
 
-   std::println("BST Tree Height: {}", bst.GetTreeHeight());
-   std::println("AVL Tree Height: {}", avl.GetTreeHeight());
-   
-   return 0;
+    std::println("BST Tree Height: {}", bst.GetTreeHeight());
+    std::println("AVL Tree Height: {}", avl.GetTreeHeight());
+
+    auto *someEmployee =
+        employees.GetAtIndex(dist(gen) % 200); // Arbitrary index for demonstration.
+    std::println("(AVL) Searching for employee: {} {}, ID: {}. STATUS: {}",
+                 someEmployee->firstName, someEmployee->lastName,
+                 someEmployee->id,
+                 avl.Search(someEmployee->id) ? "Found" : "Not Found");
+
+    // Demonstrate deletion of an employee from AVL tree.
+    std::println("(AVL) Deleting employee: {} {}, ID: {}", someEmployee->firstName, someEmployee->lastName, someEmployee->id);
+    avl.Delete(someEmployee->id);
+
+    std::println(
+        "(AVL) Searching for employee ID: {} after deletion. STATUS: {}",
+        someEmployee->id, avl.Search(someEmployee->id) ? "Found" : "Not Found");
+
+    return 0;
 }

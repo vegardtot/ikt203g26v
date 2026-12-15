@@ -168,12 +168,9 @@ template <typename T> class BinarySearchTree {
     }
 
     // Find height with simple recursion.
-    int GetTreeHeight() const { 
-        return CalculateHeight(m_root);
-    }
+    int GetTreeHeight() const { return CalculateHeight(m_root); }
 
   private:
-    
     static int CalculateHeight(const Node *node) {
         if (!node)
             return -1;
@@ -198,13 +195,15 @@ template <typename T> class AVLTree {
 
     ~AVLTree() { DestroyTree(m_root, m_isOwner); }
 
+    // Key must match the data's value for comparison (operator<).
     bool Insert(unsigned int key, T *data) {
-        // Key must match the data's value for comparison (operator<).
         if (!data || key < *data || *data < key)
             return false;
 
         return InsertNode(&m_root, key, data);
     }
+
+    bool Delete(unsigned int key) { return DeleteNode(&m_root, key); }
 
     T *Search(unsigned int key) const {
         auto link = FindLink(&m_root, key);
@@ -332,6 +331,58 @@ template <typename T> class AVLTree {
             Rebalance(link);
         }
         return isInserted;
+    }
+
+    // Detaches the smallest node without deleting its data.
+    static Node *DetachMin(Link link) {
+        Node *node = *link;
+
+        if (node->left == nullptr) {
+            *link = node->right;
+            return node;
+        }
+
+        Node *minimum = DetachMin(&node->left);
+        UpdateHeight(*link);
+        Rebalance(link);
+        return minimum;
+    }
+
+    bool DeleteNode(Link link, unsigned int key) {
+        Node *node = *link;
+        if (node == nullptr)
+            return false;
+
+        bool deleted;
+
+        if (key < *node->data) {
+            deleted = DeleteNode(&node->left, key);
+        } else if (*node->data < key) {
+            deleted = DeleteNode(&node->right, key);
+        } else {
+            if (node->left == nullptr) {
+                *link = node->right;
+            } else if (node->right == nullptr) {
+                *link = node->left;
+            } else {
+                Node *successor = DetachMin(&node->right);
+                successor->left = node->left;
+                successor->right = node->right;
+                *link = successor;
+            }
+
+            if (m_isOwner)
+                delete node->data;
+            delete node;
+            deleted = true;
+        }
+
+        if (deleted && *link != nullptr) {
+            UpdateHeight(*link);
+            Rebalance(link);
+        }
+
+        return deleted;
     }
 
     Node *m_root = nullptr;
