@@ -29,6 +29,11 @@ To force an update (e.g., in Visual Studio):
 ---------------------------------------------------------------------
 */
 
+// I'm adding these warning exceptions because -Werror flags them as errors.
+#pragma warning(push)
+#pragma warning(disable : 4566) // Disable warning about Emoji characters below.
+#pragma warning(disable : 4189) // Disable warning about unreferenced variable (appStatus)..
+
 #include <iostream>
 #include <string_view>
 
@@ -59,3 +64,5 @@ int main(int argc, char* argv[])
 	
 	return RunApp(argc, argv);
 }
+
+#pragma warning(pop) // Restore warning settings.
